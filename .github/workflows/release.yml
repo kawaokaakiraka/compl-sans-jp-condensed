@@ -1,0 +1,99 @@
+name: Build fonts
+"on":
+  workflow_dispatch:
+    inputs:
+      draft_tag:
+        description: "下書きのタグ（例 v1.000）。空欄なら試作のみ"
+        required: false
+        type: string
+  push:
+    tags: ['v[0-9]+.[0-9][0-9][0-9]']
+  schedule:
+    - cron: '17 21 * * *'
+
+permissions:
+  contents: read
+concurrency:
+  group: compl-sans-jp-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.PLEX_AUTO_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - id: plan
+        name: Check upstream releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_TAG: ${{ inputs.draft_tag }}
+        run: python release.py plan
+      - name: Build and verify
+        if: steps.plan.outputs.tag != ''
+        env:
+          FONT_TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          python -m pip install -r requirements.txt
+          python selftest.py
+          python release.py build
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.tag != ''
+        with:
+          name: fonts
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: build
+    if: >-
+      needs.build.outputs.tag != '' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.draft_tag != '' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'schedule' && vars.PLEX_AUTO_RELEASE == 'true'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: fonts
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]{3}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$TAG" == "$GITHUB_REF_NAME" ]]
+            options=(--verify-tag --draft)
+          else
+            drafts=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[] | select(.draft) | .id')
+            if [[ -n "$drafts" ]]; then
+              echo "::error::Pending release draft"
+              exit 1
+            fi
+            refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+            if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+              echo "::error::Tag already exists: $TAG"
+              exit 1
+            fi
+            options=(--target "$GITHUB_SHA")
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              options+=(--draft)
+            fi
+          fi
+          gh release create "$TAG" "ComplSansJP-Condensed-$TAG.zip" \
+            --repo "$GITHUB_REPOSITORY" "${options[@]}" \
+            --title "Compl Sans JP Condensed $TAG" --notes-file notes.md

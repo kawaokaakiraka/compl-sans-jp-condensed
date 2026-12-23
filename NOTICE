@@ -1,0 +1,19 @@
+Compl Sans JP Condensed
+Copyright (c) 2026 The Compl Sans JP Condensed Project Authors
+
+Source fonts — Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+IBM Plex Sans JP, IBM Plex Sans Condensed, IBM Plex Sans SC
+https://github.com/IBM/plex
+
+Japanese outlines are condensed with stroke compensation. Latin, Greek and
+Cyrillic use Condensed outlines. Additional Han characters come from Sans SC.
+The build adjusts metrics and layout tables and removes hinting.
+The release archive includes the upstream licenses and source versions.
+
+The outline transformation and interactive preview draw on Glow Sans.
+With thanks to Celestial Phineas and the Glow Sans contributors.
+https://github.com/welai/glow-sans
+All source outlines come from IBM Plex.
+
+IBM and IBM Plex are trademarks of IBM Corporation.
+This project is independent of IBM and is not endorsed by IBM.

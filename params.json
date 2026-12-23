@@ -1,0 +1,15 @@
+{
+  "width": 0.8,
+  "height": 1,
+  "counter_x": 0.12,
+  "counter_y": 0,
+  "face": 1,
+  "stem": 0.117,
+  "stem_comp": 0.52,
+  "min_counter": 0.08,
+  "gravity": 0,
+  "center_x": 0.5,
+  "center_y": 0.44,
+  "advance": 0.8,
+  "latin_scale": 1
+}

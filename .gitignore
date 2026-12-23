@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.ttf
+*.zip
+sources/
+build/
+dist/
+demo.html
+_*.json
+_*.html
+.DS_Store
